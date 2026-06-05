@@ -1,0 +1,320 @@
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.app{display:flex;height:640px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-primary)}
+.sidebar{width:300px;min-width:300px;display:flex;flex-direction:column;border-right:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);z-index:10}
+.s-head{padding:14px 16px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:8px}
+.s-head h2{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:#1D9E75}
+.tabs{display:flex;border-bottom:0.5px solid var(--color-border-tertiary)}
+.tab{flex:1;padding:9px 4px;font-size:12px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;transition:all .15s}
+.tab.on{color:#1D9E75;border-bottom-color:#1D9E75}
+.list{flex:1;overflow-y:auto;padding:8px}
+.card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:7px;cursor:pointer;transition:background .12s}
+.card:hover{background:var(--color-background-secondary)}
+.card.sel{border-color:#1D9E75;background:#E1F5EE}
+.card-top{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--color-background-secondary)}
+.cn{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.cs{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;display:inline-block}
+.bg{background:#E1F5EE;color:#085041}
+.ba{background:#FAEEDA;color:#633806}
+.bb{background:#E6F1FB;color:#0C447C}
+.br{background:#FCEBEB;color:#791F1F}
+.add-btn{margin:8px;border:0.5px dashed var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px;font-size:13px;font-weight:500;cursor:pointer;color:#1D9E75;background:none;width:calc(100% - 16px);display:flex;align-items:center;justify-content:center;gap:6px;transition:background .12s}
+.add-btn:hover{background:#E1F5EE}
+.status-panel{padding:12px 14px;border-top:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.sp-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.step{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.step-t{font-size:12px;color:var(--color-text-secondary)}
+.step-t.done{color:var(--color-text-primary);font-weight:500}
+.map-wrap{flex:1;position:relative}
+#map{width:100%;height:100%}
+.map-ctrl{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:6px}
+.mc-btn{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:7px 12px;font-size:12px;cursor:pointer;color:var(--color-text-primary);display:flex;align-items:center;gap:5px;font-family:inherit}
+.mc-btn:hover{background:var(--color-background-secondary)}
+.info-popup{position:absolute;bottom:14px;left:14px;z-index:1000;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:13px 15px;min-width:210px;max-width:240px}
+.ip-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:9px}
+.ip-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px}
+.ip-row span:first-child{color:var(--color-text-secondary)}
+.ip-row span:last-child{color:var(--color-text-primary);font-weight:500}
+.eta{background:#E1F5EE;border-radius:var(--border-radius-md);padding:7px 10px;text-align:center;margin-top:9px;font-size:13px;font-weight:500;color:#085041}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,0.35);z-index:2000;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);padding:20px;width:280px;border:0.5px solid var(--color-border-tertiary)}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:14px;color:var(--color-text-primary)}
+.modal label{font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:3px;margin-top:10px}
+.modal input,.modal select{width:100%;font-size:13px;padding:7px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-family:inherit}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.modal-btns button{flex:1;padding:8px;border-radius:var(--border-radius-md);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+.btn-save{background:#1D9E75;color:white;border:none}
+.btn-cancel{background:none;border:0.5px solid var(--color-border-secondary);color:var(--color-text-primary)}
+</style>
+
+<h2 class="sr-only">Toshkent food delivery xarita ilovasi — restoran, buyurtma va kurierlarni real xaritada boshqarish</h2>
+
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="s-head">
+      <div class="logo-dot"></div>
+      <h2>TezYetkazish — Toshkent</h2>
+    </div>
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab('rest')">Restoranlar</button>
+      <button class="tab" onclick="switchTab('orders')">Buyurtmalar</button>
+      <button class="tab" onclick="switchTab('couriers')">Kurierlar</button>
+    </div>
+    <div class="list" id="list"></div>
+    <button class="add-btn" id="add-btn" onclick="openModal()">
+      <i class="ti ti-plus" aria-hidden="true"></i> Yangi buyurtma qo'sh
+    </button>
+    <div class="status-panel">
+      <div class="sp-title">Faol buyurtma</div>
+      <div class="step"><div class="dot" style="background:#1D9E75"></div><div class="step-t done">Qabul qilindi</div></div>
+      <div style="width:2px;height:10px;background:#1D9E75;margin-left:3.5px;margin-bottom:4px"></div>
+      <div class="step"><div class="dot" id="d2" style="background:#EF9F27"></div><div class="step-t done" id="s2">Tayyorlanmoqda</div></div>
+      <div style="width:2px;height:10px;background:var(--color-border-tertiary);margin-left:3.5px;margin-bottom:4px" id="l3"></div>
+      <div class="step"><div class="dot" style="background:var(--color-border-secondary)" id="d3"></div><div class="step-t" id="s3">Kurier yo'lda</div></div>
+      <div style="width:2px;height:10px;background:var(--color-border-tertiary);margin-left:3.5px;margin-bottom:4px"></div>
+      <div class="step"><div class="dot" style="background:var(--color-border-secondary)"></div><div class="step-t">Yetkazildi</div></div>
+    </div>
+  </div>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-ctrl">
+      <button class="mc-btn" onclick="animateDelivery()"><i class="ti ti-player-play" aria-hidden="true"></i> Yetkazishni ko'rsat</button>
+      <button class="mc-btn" onclick="map.setView([41.2995,69.2401],13)"><i class="ti ti-focus-2" aria-hidden="true"></i> Markazga qayt</button>
+    </div>
+    <div class="info-popup" id="info-popup">
+      <div class="ip-title" id="ip-title">Faol buyurtma #1042</div>
+      <div class="ip-row"><span>Restoran</span><span>Toshkent Burger</span></div>
+      <div class="ip-row"><span>Mijoz</span><span>Alisher T.</span></div>
+      <div class="ip-row"><span>Kurier</span><span>Bobur K.</span></div>
+      <div class="ip-row"><span>Masofa</span><span id="ip-dist">2.4 km</span></div>
+      <div class="eta" id="ip-eta">ETA: ~12 daqiqa</div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal" style="display:none">
+    <div class="modal">
+      <h3>Yangi buyurtma</h3>
+      <label>Mijoz ismi</label>
+      <input type="text" id="m-name" placeholder="Masalan: Jasur Karimov"/>
+      <label>Restoran</label>
+      <select id="m-rest">
+        <option>Toshkent Burger</option>
+        <option>Pizza Palace</option>
+        <option>Osh Markazi</option>
+        <option>Green Bowl</option>
+        <option>Navruz Cafe</option>
+      </select>
+      <label>Yetkazish manzili</label>
+      <select id="m-addr">
+        <option>Chilonzor, 12-uy</option>
+        <option>Yunusobod, 5-uy</option>
+        <option>Mirzo Ulug'bek, 8-uy</option>
+        <option>Shayxontohur, 22-uy</option>
+        <option>Olmazor, 15-uy</option>
+      </select>
+      <label>Kurier</label>
+      <select id="m-courier">
+        <option>Bobur Karimov</option>
+        <option>Sardor Yusupov</option>
+        <option>Doniyor Rahimov</option>
+      </select>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">Bekor qilish</button>
+        <button class="btn-save" onclick="saveOrder()">Qo'shish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const TASHKENT = [41.2995, 69.2401];
+
+const restaurants = [
+  {name:'Toshkent Burger', addr:'Chilonzor, 12-uy', lat:41.2980, lng:69.2290, icon:'🍔', status:'Ochiq', rating:'4.8'},
+  {name:'Pizza Palace', addr:'Yunusobod, 5-uy', lat:41.3150, lng:69.2600, icon:'🍕', status:'Ochiq', rating:'4.6'},
+  {name:'Osh Markazi', addr:'Mirzo Ulug\'bek', lat:41.3050, lng:69.2700, icon:'🍜', status:'Band', rating:'4.9'},
+  {name:'Green Bowl', addr:'Shayxontohur', lat:41.2870, lng:69.2350, icon:'🥗', status:'Ochiq', rating:'4.5'},
+  {name:'Navruz Cafe', addr:'Olmazor, 15-uy', lat:41.2750, lng:69.2180, icon:'☕', status:'Ochiq', rating:'4.7'},
+];
+
+let orders = [
+  {id:'#1042', customer:'Alisher T.', rest:'Toshkent Burger', courier:'Bobur K.', addr:'Yunusobod', status:'Tayyorlanmoqda', lat:41.3140, lng:69.2580},
+  {id:'#1041', customer:'Nilufar R.', rest:'Pizza Palace', courier:'Sardor Y.', addr:'Chilonzor', status:'Yetkazilmoqda', lat:41.2960, lng:69.2250},
+  {id:'#1040', customer:'Jasur M.', rest:'Green Bowl', courier:'Doniyor R.', addr:'Shayxontohur', status:'Yetkazildi', lat:41.2830, lng:69.2410},
+];
+
+const couriers = [
+  {name:'Bobur Karimov', rating:'4.9', count:'124', status:'Faol', lat:41.3060, lng:69.2440},
+  {name:'Sardor Yusupov', rating:'4.7', count:'89', status:'Kutmoqda', lat:41.2920, lng:69.2560},
+  {name:'Doniyor Rahimov', rating:'4.8', count:'203', status:'Buyurtma oldi', lat:41.3000, lng:69.2310},
+];
+
+let activeTab = 'rest';
+let map, courierMarker, animFrameId;
+let markers = [];
+
+function initMap(){
+  map = L.map('map', {zoomControl:false}).setView(TASHKENT, 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap',
+    maxZoom:18
+  }).addTo(map);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  placeMarkers();
+}
+
+function makeIcon(emoji, color){
+  return L.divIcon({
+    html:`<div style="background:${color};width:34px;height:34px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.25)">${emoji}</div>`,
+    className:'',iconSize:[34,34],iconAnchor:[17,17]
+  });
+}
+
+function clearMarkers(){
+  markers.forEach(m=>map.removeLayer(m));
+  markers=[];
+}
+
+function placeMarkers(){
+  clearMarkers();
+  restaurants.forEach(r=>{
+    const m = L.marker([r.lat,r.lng],{icon:makeIcon(r.icon,'#1D9E75')})
+      .addTo(map)
+      .bindPopup(`<b>${r.name}</b><br>${r.addr}<br>⭐ ${r.rating} — ${r.status}`);
+    markers.push(m);
+  });
+  orders.forEach(o=>{
+    const col = o.status==='Yetkazildi'?'#888':'#185FA5';
+    const m = L.marker([o.lat,o.lng],{icon:makeIcon('🏠',col)})
+      .addTo(map)
+      .bindPopup(`<b>${o.id}</b><br>${o.customer}<br>${o.addr}<br>${o.status}`);
+    markers.push(m);
+  });
+  couriers.forEach(c=>{
+    const m = L.marker([c.lat,c.lng],{icon:makeIcon('🛵','#EF9F27')})
+      .addTo(map)
+      .bindPopup(`<b>${c.name}</b><br>⭐ ${c.rating} — ${c.status}`);
+    markers.push(m);
+  });
+}
+
+function switchTab(t){
+  activeTab=t;
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('on',['rest','orders','couriers'][i]===t);
+  });
+  renderList();
+}
+
+function renderList(){
+  const el = document.getElementById('list');
+  if(activeTab==='rest'){
+    el.innerHTML = restaurants.map((r,i)=>`
+      <div class="card" onclick="focusRest(${i})">
+        <div class="card-top">
+          <div class="av">${r.icon}</div>
+          <div><div class="cn">${r.name}</div><div class="cs">${r.addr}</div></div>
+        </div>
+        <span class="badge ${r.status==='Ochiq'?'bg':'ba'}">${r.status} • ${r.rating}★</span>
+      </div>`).join('');
+  } else if(activeTab==='orders'){
+    el.innerHTML = orders.map((o,i)=>`
+      <div class="card" onclick="focusOrder(${i})">
+        <div class="card-top">
+          <div class="av">🧾</div>
+          <div><div class="cn">${o.id} — ${o.customer}</div><div class="cs">${o.rest} → ${o.addr}</div></div>
+        </div>
+        <span class="badge ${o.status==='Yetkazilmoqda'?'bb':o.status==='Yetkazildi'?'bg':'ba'}">${o.status}</span>
+      </div>`).join('');
+  } else {
+    el.innerHTML = couriers.map((c,i)=>`
+      <div class="card" onclick="focusCourier(${i})">
+        <div class="card-top">
+          <div class="av">🛵</div>
+          <div><div class="cn">${c.name}</div><div class="cs">${c.rating}★ • ${c.count} yetkazish</div></div>
+        </div>
+        <span class="badge ${c.status==='Faol'?'bg':c.status==='Kutmoqda'?'ba':'bb'}">${c.status}</span>
+      </div>`).join('');
+  }
+}
+
+function focusRest(i){
+  const r=restaurants[i];
+  map.setView([r.lat,r.lng],15);
+  document.getElementById('ip-title').textContent=r.name;
+  document.getElementById('ip-dist').textContent=r.addr;
+  document.getElementById('ip-eta').textContent=`Reyting: ${r.rating}★ — ${r.status}`;
+}
+function focusOrder(i){
+  const o=orders[i];
+  map.setView([o.lat,o.lng],15);
+  document.getElementById('ip-title').textContent=`${o.id} — ${o.customer}`;
+  document.getElementById('ip-dist').textContent=o.addr;
+  document.getElementById('ip-eta').textContent=`Holat: ${o.status}`;
+}
+function focusCourier(i){
+  const c=couriers[i];
+  map.setView([c.lat,c.lng],15);
+  document.getElementById('ip-title').textContent=c.name;
+  document.getElementById('ip-dist').textContent=`${c.count} yetkazish`;
+  document.getElementById('ip-eta').textContent=`Holat: ${c.status}`;
+}
+
+function animateDelivery(){
+  if(animFrameId){cancelAnimationFrame(animFrameId);animFrameId=null;if(courierMarker)map.removeLayer(courierMarker);return;}
+  const from=[41.2980,69.2290];
+  const to=[41.3140,69.2580];
+  const line = L.polyline([from,to],{color:'#1D9E75',weight:3,dashArray:'8,5'}).addTo(map);
+  markers.push(line);
+  courierMarker = L.marker(from,{icon:makeIcon('🛵','#EF9F27')}).addTo(map);
+  map.fitBounds([from,to],{padding:[40,40]});
+  let t=0;
+  function step(){
+    t+=0.008;
+    if(t>=1){t=1;courierMarker.setLatLng(to);animFrameId=null;return;}
+    courierMarker.setLatLng([from[0]+(to[0]-from[0])*t, from[1]+(to[1]-from[1])*t]);
+    document.getElementById('ip-eta').textContent=`ETA: ~${Math.round(12*(1-t))} daqiqa`;
+    if(t>0.4){document.getElementById('d3').style.background='#EF9F27';document.getElementById('s3').className='step-t done';}
+    animFrameId=requestAnimationFrame(step);
+  }
+  step();
+}
+
+function openModal(){
+  document.getElementById('modal').style.display='flex';
+}
+function closeModal(){
+  document.getElementById('modal').style.display='none';
+}
+function saveOrder(){
+  const name=document.getElementById('m-name').value||'Yangi mijoz';
+  const rest=document.getElementById('m-rest').value;
+  const addr=document.getElementById('m-addr').value;
+  const courier=document.getElementById('m-courier').value;
+  const id='#'+(1043+orders.length);
+  const lats=[41.2960,41.3150,41.3050,41.2870,41.2750];
+  const lngs=[69.2250,69.2600,69.2700,69.2350,69.2180];
+  const ri=['Toshkent Burger','Pizza Palace','Osh Markazi','Green Bowl','Navruz Cafe'].indexOf(rest);
+  const newOrder={id,customer:name,rest,courier:courier.split(' ')[0],addr,status:'Tayyorlanmoqda',lat:lats[ri]+Math.random()*0.01-0.005,lng:lngs[ri]+Math.random()*0.01-0.005};
+  orders.unshift(newOrder);
+  closeModal();
+  placeMarkers();
+  if(activeTab==='orders') renderList();
+  else switchTab('orders');
+  map.setView([newOrder.lat,newOrder.lng],14);
+  document.getElementById('ip-title').textContent=`${id} — ${name}`;
+  document.getElementById('ip-dist').textContent=addr;
+  document.getElementById('ip-eta').textContent='Yangi buyurtma qabul qilindi!';
+  L.popup().setLatLng([newOrder.lat,newOrder.lng]).setContent(`<b>${id}</b><br>${name}<br>${rest}`).openOn(map);
+}
+
+window.addEventListener('load',()=>{initMap();renderList();});
+</script>
